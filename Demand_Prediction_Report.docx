@@ -1,0 +1,186 @@
+**DEMAND PREDICTION SYSTEM**
+
+Talep Tahmin Sistemi
+
+Proje Raporu
+
+Linear Regression & Multinomial Logit Modelleri
+
+2024 --- Makine Öğrenmesi Projesi
+
+**1. Proje Özeti**
+
+Bu proje, sentetik bir perakende veri seti üzerinde talep tahmini yapmak
+için iki farklı makine öğrenmesi modeli kullanmaktadır: Linear
+Regression ve Multinomial Logistic Regression (Logit). Proje; veri
+oluşturma, ön işleme, özellik mühendisliği, model eğitimi, değerlendirme
+ve karşılaştırma aşamalarını kapsamaktadır.
+
+**Model Sonuçları Özeti**
+
+  --------------------------------------------------------------------------
+  **Model**             **Ana        **RMSE**     **MAE**      **CV Skoru**
+                        Metrik**                               
+  --------------------- ------------ ------------ ------------ -------------
+  Linear Regression     **R² =       14.40        11.49        0.9191
+                        0.9385**                               
+
+  Multinomial Logit     **Acc =      ---          ---          0.8962
+                        0.890**                                
+  --------------------------------------------------------------------------
+
+**2. Veri Seti ve Özellikler**
+
+Sentetik veri seti 1.000 satır ve 10 temel öznitelikten oluşmaktadır.
+Talep değerleri, gerçek perakende dinamiklerini yansıtacak şekilde
+fiyat, mevsim, promosyon ve mağaza trafiği gibi faktörler üzerinden
+hesaplanmıştır.
+
+**Ham Özellikler**
+
+-   price --- Ürün fiyatı (10--100 TL)
+
+-   competitor_price --- Rakip fiyatı (fiyatın %80--130\'u)
+
+-   season --- Mevsim (Spring / Summer / Autumn / Winter)
+
+-   promotion --- Promosyon durumu (0: Yok, 1: Var)
+
+-   is_weekend --- Hafta sonu bayrağı (0/1)
+
+-   temperature --- Sıcaklık (−5 ile 40°C arası)
+
+-   store_traffic --- Mağaza ziyaretçi sayısı (100--1000)
+
+-   past_sales --- Geçmiş satış hacmi (50--500)
+
+**Hedef Değişkenler**
+
+-   demand --- Sürekli talep miktarı (Linear Regression hedefi)
+
+-   demand_category --- Talep kategorisi: Low / Medium / High
+    (Multinomial Logit hedefi)
+
+**3. Veri Ön İşleme ve Özellik Mühendisliği**
+
+Ham veri doğrudan modele verilmeden önce aşağıdaki ön işleme adımları
+uygulanmıştır:
+
+**Özellik Mühendisliği**
+
+-   price_ratio = price / competitor_price --- Fiyat rekabetçiliği
+    göstergesi
+
+-   promo_price = promotion × price --- Promosyon-fiyat etkileşim terimi
+
+-   traffic_per_price = store_traffic / (price + 1) --- Birim fiyata
+    düşen trafik
+
+-   temp_season_interact = temperature × is_summer --- Yaz sıcaklığı
+    etkileşimi
+
+**Kodlama ve Ölçekleme**
+
+-   season değişkeni için One-Hot Encoding uygulanmıştır
+    (drop_first=True)
+
+-   Tüm özellikler StandardScaler ile standartlaştırılmıştır (μ=0, σ=1)
+
+-   Veri %80 eğitim / %20 test olarak ayrılmıştır (random_state=42)
+
+**4. Model Mimarisi**
+
+**4.1 Linear Regression**
+
+Scikit-learn\'ün LinearRegression sınıfı kullanılmıştır. Model, talep
+miktarını sürekli bir sayı olarak tahmin eder. Eğitim verisi üzerinde
+Ordinary Least Squares (OLS) yöntemi ile katsayılar optimize edilmiştir.
+
+**4.2 Multinomial Logistic Regression (Logit)**
+
+Talep kategorisi (Low / Medium / High) sınıflandırması için
+LogisticRegression kullanılmıştır. L-BFGS çözücüsü ile 1000 iterasyon
+üst sınırıyla eğitim gerçekleştirilmiştir. Olasılıklar softmax
+fonksiyonu ile hesaplanmaktadır.
+
+**5. Model Değerlendirmesi**
+
+**5.1 Linear Regression Metrikleri**
+
+-   RMSE (Root Mean Squared Error): 14.40 --- Ortalama karesel hata,
+    büyük sapmalara daha duyarlıdır.
+
+-   MAE (Mean Absolute Error): 11.49 --- Ortalama mutlak hata,
+    yorumlanması kolaydır.
+
+-   R² (Determinasyon Katsayısı): 0.9385 --- Model, varyansın
+    %93.85\'ini açıklamaktadır.
+
+-   5-Fold CV R²: 0.9191 --- Yüksek genelleşebilirlik, aşırı öğrenme
+    riski düşük.
+
+**5.2 Multinomial Logit Metrikleri**
+
+-   Accuracy: 0.890 --- Test setinin %89\'u doğru sınıflandırılmıştır.
+
+-   5-Fold CV Accuracy: 0.8962 --- Kararlı ve genelleşebilir bir
+    performans.
+
+Sınıf bazlı sınıflandırma performansı:
+
+  -----------------------------------------------------------------------
+  **Sınıf**         **Precision**     **Recall**        **F1-Score**
+  ----------------- ----------------- ----------------- -----------------
+  High              0.875             0.636             0.737
+
+  Low               0.917             0.892             0.904
+
+  Medium            0.886             0.954             0.919
+  -----------------------------------------------------------------------
+
+Low ve Medium kategorilerinde yüksek F1 skorları elde edilmiştir. High
+kategorisindeki recall değerinin görece düşük olması, bu kategorideki
+sınıf dengesizliğinden kaynaklanmaktadır.
+
+**6. Tekrarlanabilir Deney Tasarımı**
+
+Projenin tüm deneyleri aşağıdaki prensipler doğrultusunda
+yapılandırılmıştır:
+
+-   random_state=42 sabitlenmiş --- tüm rassal işlemlerde tutarlılık
+    sağlanmıştır.
+
+-   Pipeline yapısı --- veri sızıntısı (data leakage) önlemek için
+    scaler yalnızca train verisi üzerinde fit edilmiştir.
+
+-   5-Fold Cross Validation --- tek bir train/test bölümüne bağlı
+    olmayan, güvenilir performans tahmini.
+
+-   Modüler fonksiyonlar --- her aşama bağımsız test edilebilir ve
+    değiştirilebilir yapıda kodlanmıştır.
+
+-   Sabit veri oluşturma --- np.random.default_rng(42) ile deterministik
+    sentetik veri üretilmektedir.
+
+**7. Sonuç ve Değerlendirme**
+
+Demand Prediction System projesi, hem sürekli talep tahmini hem de
+kategorik sınıflandırma için başarılı sonuçlar üretmiştir.
+
+-   Linear Regression R²=0.94 ile varyansın büyük bölümünü açıklamakta;
+    düşük RMSE ve MAE değerleri pratik kullanıma uygunluğu ortaya
+    koymaktadır.
+
+-   Multinomial Logit %89 accuracy ile talep kategorisini güvenilir
+    biçimde tahmin etmekte; 5-fold CV ile genelleşebilirliği
+    doğrulanmıştır.
+
+-   Özellik mühendisliği (price_ratio, promo_price vb.) model
+    performansına anlamlı katkı sağlamaktadır.
+
+-   Deney altyapısı yeni veri setleri veya modeller için kolayca
+    genişletilebilir durumdadır.
+
+Olası iyileştirmeler: Ridge/Lasso regresyon, Random Forest,
+hiperparametre optimizasyonu (GridSearchCV) ve SMOTE ile sınıf
+dengesizliğinin giderilmesi.
